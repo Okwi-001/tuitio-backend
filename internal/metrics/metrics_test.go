@@ -51,7 +51,7 @@ func TestMetricsMiddlewareRecordsRequest(t *testing.T) {
 	// Prometheus emits labels in alphabetical order (code before method).
 	for _, want := range []string{
 		`tuitio_http_requests_total{code="418",method="GET"}`,
-		`tuitio_http_request_duration_seconds_count{code="418",method="GET"}`,
+		`tuitio_http_request_duration_seconds_count{route="GET /ping"}`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("metrics output missing %q\n---\n%s", want, body)

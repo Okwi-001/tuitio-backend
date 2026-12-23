@@ -196,6 +196,8 @@ reconciliation ran.
 
 ## Configuration
 
+Prometheus metrics are exposed at `GET /metrics` in text format (indexer cursor/chain-tip/lag gauges, event/RPC/retention counters, and a request-duration histogram labelled by route pattern); no configuration is required to enable them.
+
 See [.env.example](.env.example): `DATABASE_URL`, `SOROBAN_RPC_URL`,
 `REGISTRY_CONTRACT`, `ESCROW_CONTRACT`, `START_LEDGER` (0 = start at chain
 tip; set below the first tracked event to backfill), `POLL_SECONDS`, `PORT`,

@@ -107,6 +107,7 @@ func (ix *Indexer) pollOnce(ctx context.Context) {
 
 		events, latest, err := ix.rpc.Events(ctx, uint32(cursor+1), ix.contracts)
 		if err != nil {
+			metrics.RecordRPCError()
 			var re *rpc.RangeError
 			// The cursor has fallen outside the window of history the RPC
 			// retains — typically after the service was stopped for a while.
@@ -123,6 +124,7 @@ func (ix *Indexer) pollOnce(ctx context.Context) {
 				if err := ix.store.RecordGap(ctx, cursor, int64(re.Oldest)); err != nil {
 					slog.Default().ErrorContext(ctx, "indexer record gap", "error", err)
 				}
+				metrics.RecordRetentionGapRecovered()
 				// The gap is the exact moment a reconciliation pass is needed;
 				// surface it to a registered handler (e.g. to trigger one)
 				// without blocking the indexer loop.
@@ -174,6 +176,9 @@ func (ix *Indexer) pollOnce(ctx context.Context) {
 		if err := ix.store.Apply(ctx, applied, maxLedger); err != nil {
 			slog.Default().ErrorContext(ctx, "indexer apply events", "ledger", maxLedger, "count", len(applied), "error", err)
 			return
+		}
+		for _, a := range applied {
+			metrics.RecordEventApplied(a.Event)
 		}
 		if err := ix.store.RecordProgress(ctx, maxLedger, int64(latest)); err != nil {
 			slog.Default().ErrorContext(ctx, "indexer record progress", "error", err)
