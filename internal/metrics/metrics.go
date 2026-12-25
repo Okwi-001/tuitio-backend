@@ -105,6 +105,14 @@ var (
 		Name: "tuitio_retention_gaps_total",
 		Help: "Retention gaps recovered by the indexer.",
 	})
+	dbPoolAcquired = prometheus.NewGauge(prometheus.GaugeOpts{
+		Name: "tuitio_db_pool_acquired_connections",
+		Help: "Number of database connections currently acquired from the pool.",
+	})
+	dbPoolMax = prometheus.NewGauge(prometheus.GaugeOpts{
+		Name: "tuitio_db_pool_max_connections",
+		Help: "Maximum number of database connections available in the pool.",
+	})
 )
 
 func init() {
@@ -126,12 +134,27 @@ func init() {
 		retentionGapsRecoveredTotal,
 		indexerRetentionGapsRecoveredTotal,
 		retentionGapsTotal,
+		dbPoolAcquired,
+		dbPoolMax,
+		// Go runtime and process collectors: goroutine count, GC pause/heap
+		// stats, and process CPU/memory/fd usage. Without these a goroutine
+		// leak or GC pressure building up in production is invisible until it
+		// causes an outage; with them it shows up on the same /metrics scrape
+		// as the app's own gauges.
 		collectors.NewGoCollector(),
 		collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}),
 	)
 }
 
-// SetIndexerLag records how far the indexer is behind.
+// RecordDatabasePoolStats records the number of acquired and maximum pool
+// connections so sustained pool saturation can be alerted on.
+func RecordDatabasePoolStats(acquired, maximum int32) {
+	dbPoolAcquired.Set(float64(acquired))
+	dbPoolMax.Set(float64(maximum))
+}
+
+// SetIndexerLag records how far the indexer is behind. A negative lag (the
+// cursor has caught up with or passed the tip) is clamped to zero.
 func SetIndexerLag(ledgersBehind int64) {
 	if ledgersBehind < 0 {
 		ledgersBehind = 0
